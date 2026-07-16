@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AeroFleet Registry — Aircraft Database 2000–2025</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy-deep: #0F2942;
+    --navy-panel: #16354F;
+    --navy-panel-hi: #1C4260;
+    --blueprint-line: rgba(126, 200, 227, 0.14);
+    --cyan: #7EC8E3;
+    --cyan-bright: #A9E4F5;
+    --amber: #FFB347;
+    --paper: #EAF1F5;
+    --slate: #8FAAC0;
+    --slate-dim: #5E7C93;
+
+    --c-passenger: #7EC8E3;
+    --c-cargo: #FFB347;
+    --c-military: #E38686;
+    --c-business: #C6A6E8;
+    --c-regional: #8FE3B0;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--navy-deep);
+    color: var(--paper);
+    font-family: 'Inter', sans-serif;
+    min-height: 100%;
+  }
+
+  body {
+    background-image:
+      linear-gradient(var(--blueprint-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--blueprint-line) 1px, transparent 1px);
+    background-size: 34px 34px;
+    background-attachment: fixed;
+  }
+
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 28px 20px 80px; }
+
+  header.site {
+    display: flex; flex-direction: column; gap: 6px;
+    padding-bottom: 22px; margin-bottom: 22px;
+    border-bottom: 1px dashed var(--slate-dim);
+    position: relative;
+  }
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.18em;
+    font-size: 11px;
+    color: var(--amber);
+    text-transform: uppercase;
+  }
+  h1 {
+    font-family: 'Big Shoulders Display', sans-serif;
+    font-weight: 800;
+    font-size: clamp(34px, 6vw, 58px);
+    letter-spacing: 0.01em;
+    margin: 0;
+    line-height: 0.95;
+    color: var(--paper);
+    text-transform: uppercase;
+  }
+  h1 span { color: var(--cyan-bright); }
+  .sub {
+    color: var(--slate);
+    font-size: 15px;
+    max-width: 620px;
+    margin-top: 4px;
+  }
+
+  .stat-tape {
+    display: flex; flex-wrap: wrap; gap: 0;
+    margin-top: 18px;
+    border: 1px solid var(--slate-dim);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .stat-tape div {
+    flex: 1 1 120px;
+    padding: 10px 14px;
+    border-right: 1px dashed var(--slate-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .stat-tape div:last-child { border-right: none; }
+  .stat-tape .num { font-size: 20px; color: var(--cyan-bright); font-weight: 700; }
+  .stat-tape .lbl { font-size: 10px; color: var(--slate); text-transform: uppercase; letter-spacing: 0.08em; }
+
+  /* Filters */
+  .filters {
+    background: var(--navy-panel);
+    border: 1px solid var(--slate-dim);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 24px;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr 1fr 1fr;
+    gap: 12px;
+    position: sticky;
+    top: 12px;
+    z-index: 10;
+  }
+  @media (max-width: 920px) {
+    .filters { grid-template-columns: 1fr 1fr; position: static; }
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--slate);
+  }
+  .field input[type="text"], .field select {
+    background: var(--navy-deep);
+    border: 1px solid var(--slate-dim);
+    color: var(--paper);
+    padding: 9px 10px;
+    border-radius: 5px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    outline: none;
+  }
+  .field select { cursor: pointer; }
+  .field input:focus, .field select:focus { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(126,200,227,0.25); }
+
+  .range-row { display: flex; align-items: center; gap: 8px; }
+  .range-row input[type="range"] { flex: 1; accent-color: var(--cyan); }
+  .range-val { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--cyan-bright); min-width: 64px; text-align: right; }
+
+  .reset-btn {
+    grid-column: 1 / -1;
+    justify-self: start;
+    background: none;
+    border: 1px solid var(--slate-dim);
+    color: var(--slate);
+    padding: 6px 12px;
+    border-radius: 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+  }
+  .reset-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+  .result-line {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--slate);
+    margin-bottom: 14px;
+    letter-spacing: 0.03em;
+  }
+  .result-line b { color: var(--cyan-bright); }
+
+  /* Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    background: linear-gradient(180deg, var(--navy-panel-hi), var(--navy-panel));
+    border: 1px solid var(--slate-dim);
+    border-radius: 10px;
+    padding: 16px;
+    position: relative;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--cyan); }
+  .card::before, .card::after {
+    content: ''; position: absolute; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--slate-dim); top: 10px;
+  }
+  .card::before { left: 10px; }
+  .card::after { right: 10px; }
+
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .type-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 3px 8px;
+    border-radius: 3px;
+    border: 1px solid currentColor;
+  }
+  .year-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--slate);
+  }
+
+  .model-name {
+    font-family: 'Big Shoulders Display', sans-serif;
+    font-weight: 700;
+    font-size: 22px;
+    text-transform: uppercase;
+    line-height: 1.02;
+    margin: 2px 0 2px;
+  }
+  .brand-name { color: var(--slate); font-size: 12.5px; margin-bottom: 10px; }
+
+  .spec-line {
+    display: flex; justify-content: space-between;
+    font-size: 12.5px;
+    padding: 5px 0;
+    border-top: 1px dashed rgba(143,170,192,0.25);
+  }
+  .spec-line .k { color: var(--slate); }
+  .spec-line .v { font-family: 'JetBrains Mono', monospace; color: var(--paper); }
+
+  .features {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-top: 10px;
+  }
+  .feature-chip {
+    font-size: 10.5px;
+    background: rgba(126,200,227,0.08);
+    border: 1px solid rgba(126,200,227,0.25);
+    color: var(--cyan-bright);
+    padding: 3px 7px;
+    border-radius: 3px;
+  }
+
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--slate);
+    font-family: 'JetBrains Mono', monospace;
+    border: 1px dashed var(--slate-dim);
+    border-radius: 10px;
+  }
+
+  footer.site {
+    margin-top: 40px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--slate-dim);
+    color: var(--slate-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="site">
+    <div class="eyebrow">// Manufacturer Spec Registry</div>
+    <h1>AERO<span>FLEET</span> REGISTRY</h1>
+    <div class="sub">A browsable database of aircraft programs launched between 2000 and 2025 — passenger, cargo, military, business and regional types — compiled from publicly reported manufacturer specifications.</div>
+    <div class="stat-tape" id="statTape"></div>
+  </header>
+
+  <div class="filters">
+    <div class="field">
+      <label for="q">Search model / brand</label>
+      <input type="text" id="q" placeholder="e.g. A350, Boeing, Gulfstream…">
+    </div>
+    <div class="field">
+      <label for="brand">Manufacturer</label>
+      <select id="brand"><option value="">All manufacturers</option></select>
+    </div>
+    <div class="field">
+      <label for="type">Type</label>
+      <select id="type"><option value="">All types</option></select>
+    </div>
+    <div class="field">
+      <label for="year">Launch year ≥</label>
+      <div class="range-row">
+        <input type="range" id="year" min="2000" max="2025" value="2000">
+        <span class="range-val" id="yearVal">2000</span>
+      </div>
+    </div>
+    <div class="field">
+      <label for="sort">Sort by</label>
+      <select id="sort">
+        <option value="year-desc">Newest first</option>
+        <option value="year-asc">Oldest first</option>
+        <option value="price-desc">Price: high → low</option>
+        <option value="price-asc">Price: low → high</option>
+        <option value="name-asc">Name A–Z</option>
+      </select>
+    </div>
+    <button class="reset-btn" id="resetBtn">↺ RESET FILTERS</button>
+  </div>
+
+  <div class="result-line" id="resultLine"></div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="emptyState" style="display:none;">No aircraft match these filters. Try widening your search.</div>
+
+  <footer class="site">
+    DATA NOTE — Figures are approximate list prices and typical configurations drawn from publicly available manufacturer and industry reporting; actual contract prices vary by customer, configuration and year. Compiled for reference purposes, 2000–2025.
+  </footer>
+
+</div>
+
+<script>
+const AIRCRAFT = [
+  // PASSENGER — WIDEBODY
+  { model: "A380-800", brand: "Airbus", year: 2007, type: "Passenger", price: 445, capacity: "525 pax", features: ["Double-deck", "Quietest widebody", "4-engine"] },
+  { model: "787-8 Dreamliner", brand: "Boeing", year: 2011, type: "Passenger", price: 248, capacity: "242 pax", features: ["Composite fuselage", "20% fuel savings", "Larger windows"] },
+  { model: "787-9 Dreamliner", brand: "Boeing", year: 2014, type: "Passenger", price: 292, capacity: "296 pax", features: ["Extended range", "Composite airframe"] },
+  { model: "A350-900", brand: "Airbus", year: 2015, type: "Passenger", price: 317, capacity: "325 pax", features: ["Carbon-fibre wing", "Ultra long range"] },
+  { model: "A350-1000", brand: "Airbus", year: 2018, type: "Passenger", price: 366, capacity: "369 pax", features: ["Largest A350 variant", "New engine core"] },
+  { model: "777-9 (777X)", brand: "Boeing", year: 2025, type: "Passenger", price: 442, capacity: "426 pax", features: ["Folding wingtips", "Largest twinjet"] },
+  { model: "747-8 Intercontinental", brand: "Boeing", year: 2012, type: "Passenger", price: 419, capacity: "467 pax", features: ["Stretched upper deck", "GEnx engines"] },
+  { model: "A330-900neo", brand: "Airbus", year: 2018, type: "Passenger", price: 296, capacity: "287 pax", features: ["New engine option", "Sharklets"] },
+
+  // PASSENGER — NARROWBODY
+  { model: "737 MAX 8", brand: "Boeing", year: 2017, type: "Passenger", price: 121.6, capacity: "210 pax", features: ["LEAP-1B engines", "Split-tip winglets"] },
+  { model: "737 MAX 10", brand: "Boeing", year: 2023, type: "Passenger", price: 134.9, capacity: "230 pax", features: ["Longest MAX variant", "Gear extension system"] },
+  { model: "A320neo", brand: "Airbus", year: 2016, type: "Passenger", price: 110, capacity: "180 pax", features: ["New engine option", "Sharklets", "15% fuel savings"] },
+  { model: "A321neo", brand: "Airbus", year: 2016, type: "Passenger", price: 129, capacity: "220 pax", features: ["Highest-capacity single-aisle"] },
+  { model: "A321XLR", brand: "Airbus", year: 2024, type: "Passenger", price: 137, capacity: "220 pax", features: ["Extra long range", "Rear centre tank"] },
+  { model: "C919", brand: "COMAC", year: 2023, type: "Passenger", price: 99, capacity: "168 pax", features: ["China's first mainline jet", "CFM LEAP engines"] },
+  { model: "MC-21-310", brand: "Irkut (UAC)", year: 2024, type: "Passenger", price: 96, capacity: "211 pax", features: ["Composite wing", "Widest single-aisle cabin"] },
+
+  // REGIONAL
+  { model: "A220-300", brand: "Airbus", year: 2016, type: "Regional", price: 91.5, capacity: "160 pax", features: ["Ex-Bombardier CSeries", "Composite wing"] },
+  { model: "E195-E2", brand: "Embraer", year: 2019, type: "Regional", price: 61.8, capacity: "146 pax", features: ["Full fly-by-wire", "Quietest in class"] },
+  { model: "E175-E2", brand: "Embraer", year: 2021, type: "Regional", price: 50.6, capacity: "90 pax", features: ["Scope-clause friendly", "New PW1700G engines"] },
+  { model: "CRJ900", brand: "Bombardier", year: 2003, type: "Regional", price: 40, capacity: "90 pax", features: ["Regional jet workhorse"] },
+  { model: "E170", brand: "Embraer", year: 2002, type: "Regional", price: 28, capacity: "78 pax", features: ["Double-bubble fuselage"] },
+  { model: "ATR 72-600", brand: "ATR", year: 2011, type: "Regional", price: 26, capacity: "78 pax", features: ["Turboprop", "Short-field capable"] },
+  { model: "Dash 8-400", brand: "De Havilland Canada", year: 2000, type: "Regional", price: 32, capacity: "90 pax", features: ["Turboprop", "Fast cruise speed"] },
+
+  // CARGO
+  { model: "747-8F", brand: "Boeing", year: 2011, type: "Cargo", price: 419, capacity: "137,700 kg", features: ["Nose-loading door", "GEnx-2B engines"] },
+  { model: "777F", brand: "Boeing", year: 2009, type: "Cargo", price: 352, capacity: "103,000 kg", features: ["Twin-engine freighter", "Long range"] },
+  { model: "767-300F", brand: "Boeing", year: 2000, type: "Cargo", price: 217, capacity: "52,600 kg", features: ["Mid-size freighter", "Conversion popular"] },
+  { model: "A330-200F", brand: "Airbus", year: 2010, type: "Cargo", price: 217, capacity: "70,000 kg", features: ["Widebody freighter"] },
+  { model: "777-8F", brand: "Boeing", year: 2025, type: "Cargo", price: 366, capacity: "118,000 kg", features: ["Next-gen freighter", "GE9X engines"] },
+  { model: "An-178", brand: "Antonov", year: 2015, type: "Cargo", price: 45, capacity: "18,000 kg", features: ["Tactical airlifter", "Rear ramp door"] },
+
+  // MILITARY
+  { model: "F-35A Lightning II", brand: "Lockheed Martin", year: 2015, type: "Military", price: 82.5, capacity: "1 crew", features: ["Stealth multirole", "Sensor fusion"] },
+  { model: "F-22 Raptor", brand: "Lockheed Martin", year: 2005, type: "Military", price: 150, capacity: "1 crew", features: ["Stealth air superiority", "Supercruise"] },
+  { model: "Eurofighter Typhoon", brand: "Airbus / BAE / Leonardo", year: 2003, type: "Military", price: 124, capacity: "1–2 crew", features: ["Canard-delta design", "Multirole"] },
+  { model: "C-130J Super Hercules", brand: "Lockheed Martin", year: 2000, type: "Military", price: 67, capacity: "20,400 kg cargo", features: ["Tactical airlifter", "Six-blade props"] },
+  { model: "A400M Atlas", brand: "Airbus", year: 2013, type: "Military", price: 200, capacity: "37,000 kg cargo", features: ["Strategic/tactical hybrid", "Turboprop"] },
+  { model: "KC-46 Pegasus", brand: "Boeing", year: 2019, type: "Military", price: 147, capacity: "94,000 kg fuel", features: ["Boom & drogue refuelling"] },
+  { model: "P-8 Poseidon", brand: "Boeing", year: 2013, type: "Military", price: 290, capacity: "9 crew", features: ["Maritime patrol", "Anti-submarine warfare"] },
+  { model: "Su-57", brand: "Sukhoi (UAC)", year: 2020, type: "Military", price: 35, capacity: "1 crew", features: ["Stealth fighter", "Thrust vectoring"] },
+  { model: "J-20", brand: "Chengdu (AVIC)", year: 2017, type: "Military", price: 110, capacity: "1 crew", features: ["Stealth fighter", "Canard-delta"] },
+  { model: "C-390 Millennium", brand: "Embraer", year: 2019, type: "Military", price: 85, capacity: "26,000 kg cargo", features: ["Jet-powered airlifter", "Aerial refuelling capable"] },
+
+  // BUSINESS JETS
+  { model: "G650ER", brand: "Gulfstream", year: 2012, type: "Business Jet", price: 70, capacity: "19 pax", features: ["Ultra-long range", "Mach 0.925 top speed"] },
+  { model: "Global 7500", brand: "Bombardier", year: 2018, type: "Business Jet", price: 75, capacity: "19 pax", features: ["Longest-range business jet", "Four living spaces"] },
+  { model: "Falcon 6X", brand: "Dassault", year: 2023, type: "Business Jet", price: 47, capacity: "16 pax", features: ["Widest cabin cross-section", "Digital flight controls"] },
+  { model: "Citation Longitude", brand: "Cessna (Textron)", year: 2019, type: "Business Jet", price: 26.9, capacity: "12 pax", features: ["Super-midsize", "Low cabin altitude"] },
+  { model: "Praetor 600", brand: "Embraer", year: 2019, type: "Business Jet", price: 21, capacity: "12 pax", features: ["Fly-by-wire", "Longest range midsize"] },
+  { model: "HondaJet Elite II", brand: "Honda Aircraft", year: 2021, type: "Business Jet", price: 7.5, capacity: "6 pax", features: ["Over-the-wing engines", "Light jet efficiency"] },
+  { model: "G700", brand: "Gulfstream", year: 2024, type: "Business Jet", price: 78, capacity: "19 pax", features: ["Tallest, widest Gulfstream cabin", "Symmetry flight deck"] },
+];
+
+const brandSel = document.getElementById('brand');
+const typeSel = document.getElementById('type');
+const qInput = document.getElementById('q');
+const yearInput = document.getElementById('year');
+const yearVal = document.getElementById('yearVal');
+const sortSel = document.getElementById('sort');
+const grid = document.getElementById('grid');
+const resultLine = document.getElementById('resultLine');
+const emptyState = document.getElementById('emptyState');
+const statTape = document.getElementById('statTape');
+const resetBtn = document.getElementById('resetBtn');
+
+function populateSelect(sel, values) {
+  [...new Set(values)].sort().forEach(v => {
+    const opt = document.createElement('option');
+    opt.value = v; opt.textContent = v;
+    sel.appendChild(opt);
+  });
+}
+populateSelect(brandSel, AIRCRAFT.map(a => a.brand));
+populateSelect(typeSel, AIRCRAFT.map(a => a.type));
+
+function buildStatTape() {
+  const total = AIRCRAFT.length;
+  const brands = new Set(AIRCRAFT.map(a => a.brand)).size;
+  const types = new Set(AIRCRAFT.map(a => a.type)).size;
+  const years = `${Math.min(...AIRCRAFT.map(a=>a.year))}–${Math.max(...AIRCRAFT.map(a=>a.year))}`;
+  const stats = [
+    [total, "Aircraft Programs"],
+    [brands, "Manufacturers"],
+    [types, "Categories"],
+    [years, "Coverage"],
+  ];
+  statTape.innerHTML = stats.map(([num,lbl]) => `<div><div class="num">${num}</div><div class="lbl">${lbl}</div></div>`).join('');
+}
+buildStatTape();
+
+function fmtPrice(p) {
+  return p >= 1000 ? `$${(p/1000).toFixed(2)}B` : `$${p}M`;
+}
+
+function typeColorVar(type) {
+  return {
+    "Passenger": "var(--c-passenger)",
+    "Cargo": "var(--c-cargo)",
+    "Military": "var(--c-military)",
+    "Business Jet": "var(--c-business)",
+    "Regional": "var(--c-regional)",
+  }[type] || "var(--cyan)";
+}
+
+function render() {
+  const q = qInput.value.trim().toLowerCase();
+  const brand = brandSel.value;
+  const type = typeSel.value;
+  const minYear = parseInt(yearInput.value, 10);
+  const sort = sortSel.value;
+
+  let items = AIRCRAFT.filter(a => {
+    if (brand && a.brand !== brand) return false;
+    if (type && a.type !== type) return false;
+    if (a.year < minYear) return false;
+    if (q && !(a.model.toLowerCase().includes(q) || a.brand.toLowerCase().includes(q))) return false;
+    return true;
+  });
+
+  items.sort((a,b) => {
+    switch(sort) {
+      case 'year-asc': return a.year - b.year;
+      case 'year-desc': return b.year - a.year;
+      case 'price-asc': return a.price - b.price;
+      case 'price-desc': return b.price - a.price;
+      case 'name-asc': return a.model.localeCompare(b.model);
+    }
+  });
+
+  resultLine.innerHTML = `Showing <b>${items.length}</b> of <b>${AIRCRAFT.length}</b> aircraft programs`;
+  emptyState.style.display = items.length ? 'none' : 'block';
+
+  grid.innerHTML = items.map(a => `
+    <div class="card">
+      <div class="card-top">
+        <span class="type-badge" style="color:${typeColorVar(a.type)}">${a.type}</span>
+        <span class="year-tag">EIS ${a.year}</span>
+      </div>
+      <div class="model-name">${a.model}</div>
+      <div class="brand-name">${a.brand}</div>
+      <div class="spec-line"><span class="k">List price</span><span class="v">${fmtPrice(a.price)}</span></div>
+      <div class="spec-line"><span class="k">Capacity</span><span class="v">${a.capacity}</span></div>
+      <div class="features">
+        ${a.features.map(f => `<span class="feature-chip">${f}</span>`).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+[qInput, brandSel, typeSel, sortSel].forEach(el => el.addEventListener('input', render));
+yearInput.addEventListener('input', () => { yearVal.textContent = yearInput.value; render(); });
+resetBtn.addEventListener('click', () => {
+  qInput.value = ''; brandSel.value=''; typeSel.value=''; yearInput.value=2000; yearVal.textContent='2000'; sortSel.value='year-desc';
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
